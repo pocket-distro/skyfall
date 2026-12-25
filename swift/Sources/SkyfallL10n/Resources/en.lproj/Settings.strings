@@ -147,6 +147,8 @@
 "voice.parakeet.detail" = "Recommended · best at general commands, needs a download";
 "voice.qwen3ASR" = "Qwen3-ASR 0.6B int8";
 "voice.qwen3ASR.detail" = "Mandarin, English and mixed speech · needs a download";
+"voice.shared" = "Shared model";
+"voice.shared.detail" = "Uses the speech model other apps on this Mac share";
 "voice.replies" = "Replies";
 "voice.speak" = "Speak replies";
 "voice.speak.detail" = "Skyfall reads its answers out loud.";

@@ -121,6 +121,8 @@ public final class OnboardingController {
                 result += lock.qwen3ASRStack
             case .appleSpeechAnalyzer:
                 break
+            case .shared:
+                result += lock.sharedStack
             }
         }
         return result

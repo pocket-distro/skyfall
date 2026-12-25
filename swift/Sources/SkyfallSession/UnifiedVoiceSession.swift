@@ -29,6 +29,8 @@ public enum VoicePipelineEvent: Sendable {
     case endpoint(startSample: Int, endSample: Int)
     /// A completed utterance transcript.
     case final(text: String, decodeMs: Double, startedAt: Double)
+    /// Transcription failed and the user needs to be told.
+    case failed(String)
 }
 
 /// Thread-safe audio intake. The mic tap and WAV replay call `feed` from
@@ -140,6 +142,7 @@ public final class UnifiedVoiceSession {
     private var speechBuffered = false
     private var partialGeneration = 0
     private var partialDecoding = false
+    private var partialTask: Task<Void, Never>?
     private var audioSamplesProcessed = 0
     private var speaking = false
     private var pauseDetector = PauseDetector()
@@ -159,14 +162,22 @@ public final class UnifiedVoiceSession {
     private var silenceMs: Double = 300
     private var partialIntervalMs: Double = 1000
     private var modelsRoot: URL?
+    private let serviceFolder: URL
+    private let serviceTimeout: TimeInterval
     private var started = false
 
     private var audioTask: Task<Void, Never>?
     private var consumersTask: Task<Void, Never>?
     private var decodeTail: Task<Void, Never>?
 
-    public init(kind: VoiceEngineKind) {
+    public init(
+        kind: VoiceEngineKind,
+        serviceFolder: URL = VoiceEngine.defaultServiceFolder,
+        serviceTimeout: TimeInterval = 60
+    ) {
         self.kind = kind
+        self.serviceFolder = serviceFolder
+        self.serviceTimeout = serviceTimeout
         var continuation: AsyncStream<VoicePipelineEvent>.Continuation!
         events = AsyncStream(bufferingPolicy: .unbounded) { continuation = $0 }
         eventContinuation = continuation
@@ -199,15 +210,24 @@ public final class UnifiedVoiceSession {
         self.silenceMs = silenceMs
         self.partialIntervalMs = partialIntervalMs
         switch kind {
-        case .parakeet, .qwen3ASR:
+        case .parakeet, .qwen3ASR, .shared:
             guard let modelsRoot else {
                 throw UnifiedVoiceSessionError.parakeetUnavailable("modelsRoot required for \(kind.displayName)")
             }
-            let sherpaModel: SherpaModel = kind == .qwen3ASR ? .qwen3ASR : .parakeet
+            let kind = self.kind
+            let serviceFolder = self.serviceFolder
+            let serviceTimeout = self.serviceTimeout
             let loaded: VoiceEngine
             do {
                 loaded = try await Task.detached(priority: .userInitiated) {
-                    try VoiceEngine(modelsRoot: modelsRoot, silenceMs: silenceMs, model: sherpaModel)
+                    if kind == .shared {
+                        return try VoiceEngine.shared(
+                            modelsRoot: modelsRoot, silenceMs: silenceMs,
+                            serviceFolder: serviceFolder, serviceTimeout: serviceTimeout
+                        )
+                    }
+                    let sherpaModel: SherpaModel = kind == .qwen3ASR ? .qwen3ASR : .parakeet
+                    return try VoiceEngine(modelsRoot: modelsRoot, silenceMs: silenceMs, model: sherpaModel)
                 }.value
             } catch {
                 throw UnifiedVoiceSessionError.parakeetUnavailable("\(error)")
@@ -229,6 +249,17 @@ public final class UnifiedVoiceSession {
         started = true
     }
 
+    func start(
+        engine: VoiceEngine,
+        silenceMs: Double = 300,
+        partialIntervalMs: Double = 1000
+    ) {
+        self.silenceMs = silenceMs
+        self.partialIntervalMs = partialIntervalMs
+        parakeetEngine = engine
+        started = true
+    }
+
     private static func makeAppleEngine() -> AppleSpeechEngine {
         AppleSpeechEngine(
             language: VoiceSettings().speechLanguage,
@@ -246,7 +277,7 @@ public final class UnifiedVoiceSession {
     public func flush() async {
         await feeder.drain()
         switch kind {
-        case .parakeet, .qwen3ASR:
+        case .parakeet, .qwen3ASR, .shared:
             flushParakeet()
             await decodeTail?.value
         case .appleSpeechAnalyzer:
@@ -259,6 +290,8 @@ public final class UnifiedVoiceSession {
         _ = feeder.bumpGeneration()
         partialGeneration += 1
         partialDecoding = false
+        partialTask?.cancel()
+        partialTask = nil
         pendingSpeech.removeAll()
         lastPartialMs = 0
         lastSpeakingMs = 0
@@ -277,7 +310,7 @@ public final class UnifiedVoiceSession {
         decodeTail = nil
 
         switch kind {
-        case .parakeet, .qwen3ASR:
+        case .parakeet, .qwen3ASR, .shared:
             parakeetEngine?.segmenter.reset()
         case .appleSpeechAnalyzer:
             consumersTask?.cancel()
@@ -298,6 +331,8 @@ public final class UnifiedVoiceSession {
     /// Stop the session and release resources.
     public func stop() {
         started = false
+        partialTask?.cancel()
+        partialTask = nil
         audioTask?.cancel()
         audioTask = nil
         consumersTask?.cancel()
@@ -317,7 +352,7 @@ public final class UnifiedVoiceSession {
         defer { feeder.noteProcessed() }
         guard started, item.generation == feeder.currentGeneration else { return }
         switch kind {
-        case .parakeet, .qwen3ASR:
+        case .parakeet, .qwen3ASR, .shared:
             acceptParakeet(item.samples)
         case .appleSpeechAnalyzer:
             acceptApple(item.samples)
@@ -369,7 +404,7 @@ public final class UnifiedVoiceSession {
                 let generation = partialGeneration
                 let snapshot = pendingSpeech
                 partialDecoding = true
-                Task { [weak self] in
+                partialTask = Task { [weak self] in
                     await self?.decodeParakeetPartial(snapshot, generation: generation, settled: settled)
                 }
             }
@@ -377,21 +412,30 @@ public final class UnifiedVoiceSession {
     }
 
     private func decodeParakeetPartial(_ samples: [Float], generation: Int, settled: Bool) async {
-        defer { partialDecoding = false }
+        defer {
+            if generation == partialGeneration {
+                partialDecoding = false
+                partialTask = nil
+            }
+        }
         guard generation == partialGeneration, let engine = parakeetEngine else { return }
-        let started = uptimeMs()
+        let startedAt = uptimeMs()
         let text: String
         do {
-            text = try await Task.detached(priority: .userInitiated) {
-                try engine.recognizer.transcribe(samples)
-            }.value
+            text = try await engine.transcribe(samples)
         } catch {
             return
         }
-        guard generation == partialGeneration else { return }
+        guard generation == partialGeneration, !isAbandoned() else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        emit(.partial(text: trimmed, decodeMs: uptimeMs() - started, startedAt: started, settled: settled))
+        emit(.partial(text: trimmed, decodeMs: uptimeMs() - startedAt, startedAt: startedAt, settled: settled))
+    }
+
+    /// Whether the text being made is no longer wanted. The shared model can
+    /// answer much later than Skyfall's own engines, which always deliver.
+    private func isAbandoned() -> Bool {
+        kind == .shared && (!started || Task.isCancelled)
     }
 
     private func enqueueParakeetFinal(_ samples: [Float]) {
@@ -399,19 +443,26 @@ public final class UnifiedVoiceSession {
         let previous = decodeTail
         decodeTail = Task { [weak self] in
             await previous?.value
-            guard let self else { return }
-            let started = uptimeMs()
+            guard let self, !self.isAbandoned() else { return }
+            let startedAt = uptimeMs()
             let text: String
             do {
-                text = try await Task.detached(priority: .userInitiated) {
-                    try engine.recognizer.transcribe(samples)
-                }.value
+                text = try await engine.transcribe(samples)
             } catch {
+                guard self.kind == .shared, !self.isAbandoned() else { return }
+                let message: String
+                if case VoiceEngineError.parakeetDirectoryMissing = error {
+                    message = "Shared speech service is not running and Parakeet is not installed. Start the service or download Parakeet in Settings › Models."
+                } else {
+                    message = "Shared speech unavailable: \(error)"
+                }
+                self.emit(.failed(message))
                 return
             }
+            guard !self.isAbandoned() else { return }
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return }
-            self.emit(.final(text: trimmed, decodeMs: uptimeMs() - started, startedAt: started))
+            self.emit(.final(text: trimmed, decodeMs: uptimeMs() - startedAt, startedAt: startedAt))
         }
     }
 

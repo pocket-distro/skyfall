@@ -65,6 +65,9 @@
 "voice.qwen3ASR.included" = "Qwen3-ASR 包含以下文件";
 "voice.apple.title" = "Apple SpeechAnalyzer";
 "voice.apple.detail" = "Apple 设备端语音识别 · 无需下载模型";
+"voice.shared.title" = "共享模型";
+"voice.shared.detail" = "使用这台 Mac 上其他 App 共享的语音模型";
+"voice.shared.included" = "共享模型包含以下文件";
 "voice.skip.title" = "暂不使用语音";
 "voice.skip.detail" = "先用文字输入，稍后可在“设置”中启用语音。";
 "voice.included" = "Parakeet 包含以下文件";

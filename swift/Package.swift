@@ -20,6 +20,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
         // Replaces the installed app: exact, so a new version is read first.
         .package(url: "https://github.com/mxcl/AppUpdater", exact: "4.2.2"),
+        .package(path: "../../lms-core"),
     ],
     targets: [
         .target(name: "SkyfallLiteRT"),
@@ -69,7 +70,11 @@ let package = Package(
             resources: [.copy("Resources/app_icon_mark.png")]
         ),
         // Round 7: the session layer and the agent app.
-        .target(name: "SkyfallSession", dependencies: ["SkyfallCore", "SkyfallVoice"]),
+        .target(name: "SkyfallSession", dependencies: [
+            "SkyfallCore",
+            "SkyfallVoice",
+            .product(name: "SharedSpeech", package: "lms-core"),
+        ]),
         .executableTarget(name: "SkyfallApp", dependencies: [
             "SkyfallSession", "SkyfallOnboarding", "SkyfallVoice", "SkyfallL10n",
             .product(name: "AppUpdater", package: "AppUpdater"),
@@ -81,7 +86,10 @@ let package = Package(
         .testTarget(name: "SkyfallCoreTests", dependencies: ["SkyfallCore", "SkyfallLiteRT"]),
         .testTarget(name: "SkyfallVoiceTests", dependencies: ["SkyfallVoice", "SherpaLayoutProbe"]),
         .testTarget(name: "SkyfallTaskBenchTests", dependencies: ["SkyfallTaskBench"]),
-        .testTarget(name: "SkyfallSessionTests", dependencies: ["SkyfallSession"]),
+        .testTarget(name: "SkyfallSessionTests", dependencies: [
+            "SkyfallSession",
+            .product(name: "SharedSpeech", package: "lms-core"),
+        ]),
         .testTarget(name: "SkyfallAppTests", dependencies: ["SkyfallApp", "SkyfallL10n"]),
     .testTarget(
         name: "SkyfallOnboardingTests",

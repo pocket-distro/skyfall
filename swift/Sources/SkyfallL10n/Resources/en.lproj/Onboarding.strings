@@ -65,6 +65,9 @@
 "voice.qwen3ASR.included" = "Included with Qwen3-ASR";
 "voice.apple.title" = "Apple SpeechAnalyzer";
 "voice.apple.detail" = "On-device Apple speech recognition · no model download";
+"voice.shared.title" = "Shared model";
+"voice.shared.detail" = "Uses the speech model other apps on this Mac share";
+"voice.shared.included" = "Included with Shared model";
 "voice.skip.title" = "Skip voice for now";
 "voice.skip.detail" = "Use typed requests. You can add voice later in Settings.";
 "voice.included" = "Included with Parakeet";

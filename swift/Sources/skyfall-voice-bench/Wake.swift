@@ -25,6 +25,7 @@ struct Wake: ParsableCommand {
 
     func run() throws {
         let engine = try VoiceEngine(modelsRoot: SkyfallCore.repoRoot().appendingPathComponent("models"))
+        guard let recognizer = engine.recognizer else { throw VoiceEngineError.parakeetDirectoryMissing }
         let files = try FileManager.default.contentsOfDirectory(atPath: directory)
             .filter { $0.hasSuffix(".wav") }.sorted()
         var heard = 0, asked = 0, falseAlarms = 0
@@ -32,7 +33,7 @@ struct Wake: ParsableCommand {
             let audio = try WavFile.readMono16k(URL(fileURLWithPath: directory).appendingPathComponent(file)).samples
             // The app gives the recognizer a little silence around the words.
             let quiet = [Float](repeating: 0, count: 4800)
-            let text = try engine.recognizer.transcribe(quiet + audio + quiet)
+            let text = try recognizer.transcribe(quiet + audio + quiet)
             let isDecoy = file.hasPrefix("neg"), nameAlone = file.contains("-Skyfall-what")
             let rest = afterWakePhrase(text, nameAlone: nameAlone)
             if isDecoy {

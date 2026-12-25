@@ -147,6 +147,8 @@
 "voice.parakeet.detail" = "最适合英语指令，听不懂中文，需下载模型";
 "voice.qwen3ASR" = "Qwen3-ASR 0.6B int8";
 "voice.qwen3ASR.detail" = "支持中英文及混说 · 需下载模型";
+"voice.shared" = "共享模型";
+"voice.shared.detail" = "使用这台 Mac 上其他 App 共享的语音模型";
 "voice.replies" = "回复";
 "voice.speak" = "朗读回复";
 "voice.speak.detail" = "Skyfall 会读出回答。";

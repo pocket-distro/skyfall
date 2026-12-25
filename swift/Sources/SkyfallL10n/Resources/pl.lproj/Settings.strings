@@ -147,6 +147,8 @@
 "voice.parakeet.detail" = "Zalecane · najlepsze do ogólnych poleceń, wymaga pobrania";
 "voice.qwen3ASR" = "Qwen3-ASR 0.6B int8";
 "voice.qwen3ASR.detail" = "Mandaryński, angielski i mowa mieszana · wymaga pobrania";
+"voice.shared" = "Model współdzielony";
+"voice.shared.detail" = "Wykorzystuje model mowy współdzielony przez inne aplikacje na tym Macu";
 "voice.replies" = "Odpowiedzi";
 "voice.speak" = "Czytaj odpowiedzi";
 "voice.speak.detail" = "Skyfall czyta swoje odpowiedzi na głos.";

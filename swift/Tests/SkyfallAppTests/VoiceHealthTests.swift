@@ -79,4 +79,22 @@ import Testing
         hear(at: start.addingTimeInterval(15))
         #expect(snapshot.statusIsError)
     }
+
+    @Test("Shared engine needs runtime and detector, not Parakeet, and keeps service errors visible")
+    func sharedMissingPartsAndFailure() {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("shared-\(UUID().uuidString)")
+        let missing = VoiceHealth.missingVoiceParts(modelsRoot: root, engine: .shared)
+        #expect(missing.contains("speech runtime"))
+        #expect(missing.contains("voice detector"))
+        #expect(!missing.contains("Parakeet speech model"))
+
+        let message = "Shared speech service is not running and Parakeet is not installed. Start the service or download Parakeet in Settings › Models."
+        var snapshot = SessionSnapshot()
+        snapshot.apply(.voiceFailed(message))
+        VoiceHealth().process(.voiceFailed(message), snapshot: &snapshot, modelsRoot: root, engine: .shared)
+        #expect(snapshot.statusText == message)
+        #expect(snapshot.statusIsError)
+        #expect(snapshot.errorIsAboutVoice)
+        #expect(!snapshot.isVoiceMissingError)
+    }
 }

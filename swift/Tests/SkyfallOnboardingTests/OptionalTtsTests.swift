@@ -36,5 +36,7 @@ final class OptionalTtsTests: XCTestCase {
         XCTAssertEqual(controller.artifacts(includeVoice: true, engine: .qwen3ASR), lock.model + lock.qwen3ASRStack)
         XCTAssertEqual(controller.artifacts(includeVoice: false), lock.model)
         XCTAssertEqual(controller.artifacts(includeVoice: true, engine: .appleSpeechAnalyzer), lock.model)
+        XCTAssertEqual(controller.artifacts(includeVoice: true, engine: .shared), lock.model + lock.sharedStack)
+        XCTAssertFalse(controller.artifacts(includeVoice: true, engine: .shared).contains { $0.id == "parakeet-tdt-0.6b-v3-int8" })
     }
 }

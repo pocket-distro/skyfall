@@ -31,6 +31,7 @@ struct Pause: ParsableCommand {
     func run() throws {
         let paths = BenchPaths()
         let engine = try VoiceEngine(modelsRoot: paths.repoRoot.appendingPathComponent("models"))
+        guard let recognizer = engine.recognizer else { throw VoiceEngineError.parakeetDirectoryMissing }
         let wanted = Set(noises.split(separator: ",").map(String.init))
         let entries = try VoiceManifest.load(paths.manifestFile).entries.filter { wanted.contains($0.noise) }
             .enumerated().filter { $0.offset % max(1, every) == 0 }.map(\.element)
@@ -57,9 +58,9 @@ struct Pause: ParsableCommand {
                 counts.heard += 1
                 delays.append(Double(paused - speechEnd) / 16)
                 let started = DispatchTime.now()
-                let early = normalizeText(try engine.recognizer.transcribe(Array(audio[..<paused])))
+                let early = normalizeText(try recognizer.transcribe(Array(audio[..<paused])))
                 decodes.append(elapsedMsPublic(started))
-                let final = normalizeText(try engine.recognizer.transcribe(Array(audio[..<end])))
+                let final = normalizeText(try recognizer.transcribe(Array(audio[..<end])))
                 if early == final {
                     counts.agreed += 1
                 } else if verbose {

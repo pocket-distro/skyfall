@@ -678,12 +678,14 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
 
     /// The speech engine this session transcribes with.
     public let voiceEngineKind: VoiceEngineKind
+    private let serviceFolder: URL?
 
     public init(
         micEnabled: Bool = true, modelsRoot: URL? = nil,
         liveSettings: LiveSettings = LiveSettings(),
         actionLog: ActionLog = .shared,
-        voiceEngine: VoiceEngineKind? = nil
+        voiceEngine: VoiceEngineKind? = nil,
+        serviceFolder: URL? = nil
     ) {
         self.micEnabled = micEnabled
         self.modelsRoot = modelsRoot ?? SkyfallCore.modelRoot()
@@ -691,6 +693,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         self.actionLog = actionLog
         self.policyValue = liveSettings.policy
         self.voiceEngineKind = voiceEngine ?? VoiceSettings().engine
+        self.serviceFolder = serviceFolder
         // Made here: it is used from several threads, and lazy is not safe there.
         _ = screenWords
     }
@@ -1340,6 +1343,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             return "voice stack unavailable (sherpa-onnx dylib, Qwen3-ASR model or Silero VAD missing)"
         case .appleSpeechAnalyzer:
             return "Apple speech unavailable (\(error))"
+        case .shared:
+            return "voice stack unavailable (sherpa-onnx dylib or Silero VAD missing)"
         }
     }
 
@@ -1347,7 +1352,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     private func startVoiceSession() async throws {
         if withLock({ voiceSession != nil }) { return }
         let kind = voiceEngineKind
-        let session = await MainActor.run { UnifiedVoiceSession(kind: kind) }
+        let folder = serviceFolder ?? VoiceEngine.defaultServiceFolder
+        let session = await MainActor.run { UnifiedVoiceSession(kind: kind, serviceFolder: folder) }
         await session.setHandler { [weak self] event in
             self?.handleVoiceEvent(event)
         }
@@ -1391,6 +1397,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             }
         case .final(let text, let decodeMs, let startedAt):
             processDecodedFinal(text, decodeMs: decodeMs, started: startedAt)
+        case .failed(let message):
+            send(.voiceFailed(message))
         }
     }
 

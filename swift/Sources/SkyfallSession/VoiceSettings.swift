@@ -20,12 +20,15 @@ public enum VoiceEngineKind: String, Sendable, CaseIterable {
     case qwen3ASR
     /// Apple's on-device SpeechAnalyzer + DictationTranscriber.
     case appleSpeechAnalyzer
+    /// Speech model shared across apps on this Mac via lms-core's model-service.
+    case shared
 
     public var displayName: String {
         switch self {
         case .parakeet: return "Parakeet TDT 0.6B int8"
         case .qwen3ASR: return "Qwen3-ASR 0.6B int8"
         case .appleSpeechAnalyzer: return "Apple SpeechAnalyzer"
+        case .shared: return "Shared model"
         }
     }
 
@@ -34,6 +37,7 @@ public enum VoiceEngineKind: String, Sendable, CaseIterable {
         case .parakeet: return "Recommended · best at general commands, needs a download"
         case .qwen3ASR: return "Mandarin, English and mixed speech · needs a download"
         case .appleSpeechAnalyzer: return "Best at the names of your apps · on this Mac, no extra model"
+        case .shared: return "Uses the speech model other apps on this Mac share"
         }
     }
 }

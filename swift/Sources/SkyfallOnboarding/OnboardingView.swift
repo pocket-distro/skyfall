@@ -408,6 +408,14 @@ public struct OnboardingRootView: View {
                     state.setVoiceEngine(.appleSpeechAnalyzer)
                 }
                 voiceChoice(
+                    title: string("voice.shared.title"),
+                    detail: string("voice.shared.detail"),
+                    selected: state.includeVoice && state.voiceEngine == .shared
+                ) {
+                    state.setIncludeVoice(true)
+                    state.setVoiceEngine(.shared)
+                }
+                voiceChoice(
                     title: string("voice.skip.title"),
                     detail: string("voice.skip.detail"),
                     selected: !state.includeVoice
@@ -429,6 +437,15 @@ public struct OnboardingRootView: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
                     ForEach(controller.lock.qwen3ASRStack) { artifact in
+                        artifactCard(artifact)
+                    }
+                }
+            } else if state.includeVoice && state.voiceEngine == .shared {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(string("voice.shared.included"))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    ForEach(controller.lock.sharedStack) { artifact in
                         artifactCard(artifact)
                     }
                 }

@@ -203,6 +203,12 @@ struct E2E: AsyncParsableCommand {
     @Option(help: "Only entries of this split (dev/test) when the manifest carries splits.")
     var split: String?
 
+    @Option(help: "Voice engine: parakeet, qwen3ASR, appleSpeechAnalyzer, or shared.")
+    var engine: String = "parakeet"
+
+    @Option(help: "Folder containing model-service's service.sock (for --engine shared).")
+    var serviceFolder: String?
+
     func resolve(_ path: String, root: URL) -> URL {
         path.hasPrefix("/") ? URL(fileURLWithPath: path) : root.appendingPathComponent(path)
     }
@@ -290,8 +296,14 @@ struct E2E: AsyncParsableCommand {
 
         // The real session: mic off (WAV replay feeds it), the fixture trees,
         // one model spawn reused across every file.
+        guard let voiceEngine = VoiceEngineKind(rawValue: engine) else {
+            let valid = VoiceEngineKind.allCases.map(\.rawValue).joined(separator: ", ")
+            throw SkyfallError("unknown voice engine: \(engine) (expected one of: \(valid))")
+        }
         let driver = RealSession(
-            micEnabled: false, modelsRoot: modelsRoot, liveSettings: .showOnly(), voiceEngine: .parakeet
+            micEnabled: false, modelsRoot: modelsRoot, liveSettings: .showOnly(),
+            voiceEngine: voiceEngine,
+            serviceFolder: serviceFolder.map { resolve($0, root: paths.root) }
         )
         // The cutoff report compares finals against commands: keep the text.
         StageLog.shared.textOverride = true

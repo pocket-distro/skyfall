@@ -65,6 +65,9 @@
 "voice.qwen3ASR.included" = "W zestawie z Qwen3-ASR";
 "voice.apple.title" = "Apple SpeechAnalyzer";
 "voice.apple.detail" = "Rozpoznawanie mowy Apple na urządzeniu · bez pobierania modelu";
+"voice.shared.title" = "Model współdzielony";
+"voice.shared.detail" = "Wykorzystuje model mowy współdzielony przez inne aplikacje na tym Macu";
+"voice.shared.included" = "W zestawie z modelem współdzielonym";
 "voice.skip.title" = "Na razie pomiń głos";
 "voice.skip.detail" = "Wpisuj polecenia. Głos możesz dodać później w Ustawieniach.";
 "voice.included" = "W zestawie z Parakeet";

@@ -156,6 +156,7 @@ public struct SessionSnapshot: Sendable {
     private static func saysVoiceIsMissing(_ message: String) -> Bool {
         message == "voice stack unavailable"
             || message == "voice stack unavailable (sherpa-onnx dylib, Parakeet model or Silero VAD missing)"
+            || message == "voice stack unavailable (sherpa-onnx dylib or Silero VAD missing)"
     }
 
     /// Fold one event in. The single place events mutate state, shared by the
