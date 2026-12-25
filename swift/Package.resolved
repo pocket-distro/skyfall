@@ -1,5 +1,5 @@
 {
-  "originHash" : "580357084d855ad7df92718957147c42f6c886ee0bd85e023afa251afc4aae44",
+  "originHash" : "c9bfb7a44082974a6603cbac4ea71e0d6973fa966a1c72321d1c8d85fd06b4ee",
   "pins" : [
     {
       "identity" : "appupdater",
@@ -8,6 +8,14 @@
       "state" : {
         "revision" : "c274ab3f9a9770e183b7eaed6e82846b85cf8dc8",
         "version" : "4.2.2"
+      }
+    },
+    {
+      "identity" : "lms-core",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/pocket-distro/lms-core",
+      "state" : {
+        "revision" : "1e38d2a7894d518dfda6425e72eee8142f843c4b"
       }
     },
     {

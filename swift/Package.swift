@@ -20,7 +20,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
         // Replaces the installed app: exact, so a new version is read first.
         .package(url: "https://github.com/mxcl/AppUpdater", exact: "4.2.2"),
-        .package(path: "../../lms-core"),
+        .package(url: "https://github.com/pocket-distro/lms-core", revision: "1e38d2a7894d518dfda6425e72eee8142f843c4b"),
     ],
     targets: [
         .target(name: "SkyfallLiteRT"),
